@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>API_KEY</key>
+	<string>AIzaSyCoZJWMEQiMINo7xsPp1KV7Ze-zLmMVzaM</string>
+	<key>GCM_SENDER_ID</key>
+	<string>954554667775</string>
+	<key>PLIST_VERSION</key>
+	<string>1</string>
+	<key>BUNDLE_ID</key>
+	<string>com.soorajajith.friendlyneighbor</string>
+	<key>PROJECT_ID</key>
+	<string>friendlyneighbor-46876</string>
+	<key>STORAGE_BUCKET</key>
+	<string>friendlyneighbor-46876.appspot.com</string>
+	<key>IS_ADS_ENABLED</key>
+	<false></false>
+	<key>IS_ANALYTICS_ENABLED</key>
+	<false></false>
+	<key>IS_APPINVITE_ENABLED</key>
+	<true></true>
+	<key>IS_GCM_ENABLED</key>
+	<true></true>
+	<key>IS_SIGNIN_ENABLED</key>
+	<true></true>
+	<key>GOOGLE_APP_ID</key>
+	<string>1:954554667775:ios:03999908b161307d0072ca</string>
+</dict>
+</plist>
