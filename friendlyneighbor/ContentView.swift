@@ -1,10 +1,8 @@
 import SwiftUI
 import Firebase
-import QRCodeReader
-import AVFoundation
 import FirebaseFirestore
-
-
+import CoreImage.CIFilterBuiltins
+import AVFoundation
 
 struct ContentView: View {
     @State private var isAdmin: Bool = false
@@ -17,6 +15,7 @@ struct ContentView: View {
                 if let scannedCode = scannedCode {
                     Text("Scanned Code: \(scannedCode)")
                 }
+                
                 Button("Scan QR Code") {
                     isPresentingScanner = true
                 }
@@ -29,8 +28,21 @@ struct ContentView: View {
                         }
                     }
                 }
-                NavigationLink(destination: isAdmin ? AnyView(AdminView()) : AnyView(ChatView())) {
-                    Text(isAdmin ? "Admin Panel" : "Chat Room")
+
+                NavigationLink(destination: QRCodeGeneratorView()) {
+                    Text("Create Chatroom")
+                        .padding()
+                        .background(Color.green)
+                        .foregroundColor(.white)
+                        .cornerRadius(8)
+                }
+
+                NavigationLink(destination: isAdmin ? AnyView(AdminView()) : AnyView(ChatView(chatroomID: scannedCode ?? ""))) {
+                    Text(isAdmin ? "Admin Panel" : "Enter Chatroom")
+                        .padding()
+                        .background(Color.blue)
+                        .foregroundColor(.white)
+                        .cornerRadius(8)
                 }
             }
             .navigationBarTitle("Building Connect")
@@ -38,47 +50,130 @@ struct ContentView: View {
     }
 }
 
+// MARK: - QR Code Scanner
 struct QRCodeScannerView: UIViewControllerRepresentable {
-    class Coordinator: NSObject, QRCodeReaderViewControllerDelegate {
+    class Coordinator: NSObject, AVCaptureMetadataOutputObjectsDelegate {
         var parent: QRCodeScannerView
 
         init(parent: QRCodeScannerView) {
             self.parent = parent
         }
 
-        func reader(_ reader: QRCodeReaderViewController, didScanResult result: QRCodeReaderResult) {
-            reader.stopScanning()
-            parent.didFindCode(result.value)
-        }
-
-        func readerDidCancel(_ reader: QRCodeReaderViewController) {
-            reader.stopScanning()
-            parent.presentationMode.wrappedValue.dismiss()
+        func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput metadataObjects: [AVMetadataObject], from connection: AVCaptureConnection) {
+            if let metadataObject = metadataObjects.first as? AVMetadataMachineReadableCodeObject {
+                if let code = metadataObject.stringValue {
+                    parent.didFindCode(code)
+                }
+            }
         }
     }
 
-    @Environment(\.presentationMode) var presentationMode
     var didFindCode: (String) -> Void
 
     func makeCoordinator() -> Coordinator {
         return Coordinator(parent: self)
     }
 
-    func makeUIViewController(context: Context) -> QRCodeReaderViewController {
-        let readerVC = QRCodeReaderViewController(builder: QRCodeReaderViewControllerBuilder {
-            $0.reader = QRCodeReader(metadataObjectTypes: [.qr], captureDevicePosition: .back)
-        })
-        readerVC.delegate = context.coordinator
-        return readerVC
+    func makeUIViewController(context: Context) -> UIViewController {
+        let viewController = UIViewController()
+        let captureSession = AVCaptureSession()
+        guard let videoCaptureDevice = AVCaptureDevice.default(for: .video) else { return viewController }
+        let videoInput = try? AVCaptureDeviceInput(device: videoCaptureDevice)
+        
+        if let videoInput = videoInput {
+            captureSession.addInput(videoInput)
+        }
+
+        let metadataOutput = AVCaptureMetadataOutput()
+        captureSession.addOutput(metadataOutput)
+        metadataOutput.setMetadataObjectsDelegate(context.coordinator, queue: DispatchQueue.main)
+        metadataOutput.metadataObjectTypes = [.qr]
+
+        let previewLayer = AVCaptureVideoPreviewLayer(session: captureSession)
+        previewLayer.frame = viewController.view.layer.bounds
+        previewLayer.videoGravity = .resizeAspectFill
+        viewController.view.layer.addSublayer(previewLayer)
+
+        DispatchQueue.global(qos: .background).async {
+            captureSession.startRunning()
+        }
+
+        return viewController
     }
 
-    func updateUIViewController(_ uiViewController: QRCodeReaderViewController, context: Context) {}
+    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
 }
 
+// MARK: - QR Code Generator
+struct QRCodeGeneratorView: View {
+    @State private var chatroomName: String = ""
+    @State private var qrCodeImage: UIImage? = nil
+    @State private var isChatroomActive = false
+    private let db = Firestore.firestore()
+
+    var body: some View {
+        VStack {
+            TextField("Enter Chatroom Name", text: $chatroomName)
+                .textFieldStyle(RoundedBorderTextFieldStyle())
+                .padding()
+
+            if let qrCodeImage = qrCodeImage {
+                Image(uiImage: qrCodeImage)
+                    .resizable()
+                    .interpolation(.none)
+                    .scaledToFit()
+                    .frame(width: 200, height: 200)
+            }
+
+            NavigationLink(destination: ChatView(chatroomID: chatroomName), isActive: $isChatroomActive) {
+                EmptyView()
+            }
+
+            Button("Next") {
+                if !chatroomName.isEmpty {
+                    saveChatroom()
+                    qrCodeImage = generateQRCode(from: chatroomName)
+                    isChatroomActive = true
+                }
+            }
+            .padding()
+            .background(Color.blue)
+            .foregroundColor(.white)
+            .cornerRadius(8)
+            .disabled(chatroomName.isEmpty)
+        }
+        .padding()
+    }
+
+    func generateQRCode(from string: String) -> UIImage {
+        let filter = CIFilter.qrCodeGenerator()
+        let data = Data(string.utf8)
+        filter.setValue(data, forKey: "inputMessage")
+
+        if let outputImage = filter.outputImage {
+            let transformedImage = outputImage.transformed(by: CGAffineTransform(scaleX: 10, y: 10))
+            return UIImage(ciImage: transformedImage)
+        }
+        return UIImage(systemName: "xmark.circle") ?? UIImage()
+    }
+
+    private func saveChatroom() {
+        db.collection("chatrooms").document(chatroomName).setData(["name": chatroomName]) { error in
+            if let error = error {
+                print("Error saving chatroom: \(error)")
+            } else {
+                print("Chatroom saved successfully")
+            }
+        }
+    }
+}
+
+// MARK: - Chat View
 struct ChatView: View {
     @State private var messages: [String] = []
     @State private var newMessage: String = ""
     private let db = Firestore.firestore()
+    let chatroomID: String
 
     var body: some View {
         VStack {
@@ -97,7 +192,7 @@ struct ChatView: View {
     }
 
     private func loadMessages() {
-        db.collection("messages").addSnapshotListener { snapshot, error in
+        db.collection("chatrooms").document(chatroomID).collection("messages").addSnapshotListener { snapshot, error in
             guard let documents = snapshot?.documents else {
                 print("No documents")
                 return
@@ -107,11 +202,12 @@ struct ChatView: View {
     }
 
     private func sendMessage() {
-        db.collection("messages").addDocument(data: ["text": newMessage])
+        db.collection("chatrooms").document(chatroomID).collection("messages").addDocument(data: ["text": newMessage])
         newMessage = ""
     }
 }
 
+// MARK: - Admin View
 struct AdminView: View {
     @State private var users: [String] = []
     @State private var messages: [String] = []

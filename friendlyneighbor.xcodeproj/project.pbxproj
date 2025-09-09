@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AB1CC5022D47E3DE0075ED0A /* QRCodeReader in Frameworks */ = {isa = PBXBuildFile; productRef = AB1CC5012D47E3DE0075ED0A /* QRCodeReader */; };
+		AB1CC5042D47E5A20075ED0A /* QRCodeReader in Frameworks */ = {isa = PBXBuildFile; productRef = AB1CC5032D47E5A20075ED0A /* QRCodeReader */; };
 		ABD43BEE2C20DEAB00375F9C /* friendlyneighborApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABD43BED2C20DEAB00375F9C /* friendlyneighborApp.swift */; };
 		ABD43BF02C20DEAB00375F9C /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABD43BEF2C20DEAB00375F9C /* ContentView.swift */; };
 		ABD43BF22C20DEAC00375F9C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = ABD43BF12C20DEAC00375F9C /* Assets.xcassets */; };
@@ -108,6 +110,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AB1CC5022D47E3DE0075ED0A /* QRCodeReader in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -115,6 +118,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AB1CC5042D47E5A20075ED0A /* QRCodeReader in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -685,6 +689,14 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		AB1CC5012D47E3DE0075ED0A /* QRCodeReader */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = QRCodeReader;
+		};
+		AB1CC5032D47E5A20075ED0A /* QRCodeReader */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = QRCodeReader;
+		};
 		ABD43C182C20E6AF00375F9C /* FirebaseAnalytics */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = ABD43C172C20E6AF00375F9C /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
